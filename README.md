@@ -4,11 +4,14 @@
 
 ## 啟動
 
-雙擊 `start.bat`，或：
+- **Windows**：雙擊 `start_Total-Return-Analyzer.bat`
+- **Mac**：雙擊 `start_Total-Return-Analyzer.command`
+  （第一次使用先在終端機執行 `chmod +x start_Total-Return-Analyzer.command`，然後對檔案按右鍵 → 打開 → 打開 繞過 Gatekeeper。之後就可直接雙擊。）
+- **命令列**：
 
-```bash
-python server.py
-```
+  ```bash
+  python server.py
+  ```
 
 會自動開啟 http://localhost:8893/ 。（必須透過 server 開啟，不能直接點 html 檔。）
 
@@ -30,7 +33,8 @@ python server.py
 | `server.py` | 本機伺服器 (只需 `requests` 套件) |
 | `scripts/ondemand.py` | 即時下載 + 快取 + 後復權計算；也可命令列測試：`python scripts/ondemand.py 2330 --start 2024-01-01` |
 | `index.html` / `js/main.js` / `css/style.css` | 前端 (搭配 `calc.js`、`chart.js`) |
-| `start.bat` | Windows 一鍵啟動 |
+| `start_Total-Return-Analyzer.bat` | Windows 一鍵啟動 |
+| `start_Total-Return-Analyzer.command` | Mac 一鍵啟動 |
 | `data/cache/{code}.json` | 已下載資料快取，查過的區間不再重抓 |
 | `data/history.json` | 查詢歷史 |
 | `data/stock_list.json` | 股票/ETF 清單 (每 7 天更新) |
