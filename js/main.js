@@ -47,6 +47,24 @@
     hintEl.className = "hint " + cls;
   }
 
+  // ---------------------------------------------------------------- 漲跌顏色切換 (TW / US)
+  function applyColorScheme(scheme) {
+    document.body.classList.toggle("color-us", scheme === "us");
+    const btn = $("color-toggle");
+    if (btn) btn.textContent = scheme === "us" ? "漲綠跌紅 (US)" : "漲紅跌綠 (TW)";
+  }
+  (function initColorScheme() {
+    let scheme = "tw";
+    try { scheme = localStorage.getItem("color_scheme") || "tw"; } catch {}
+    applyColorScheme(scheme);
+    const btn = $("color-toggle");
+    if (btn) btn.addEventListener("click", () => {
+      const next = document.body.classList.contains("color-us") ? "tw" : "us";
+      try { localStorage.setItem("color_scheme", next); } catch {}
+      applyColorScheme(next);
+    });
+  })();
+
   // ---------------------------------------------------------------- 初始化
   const today = new Date();
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
