@@ -33,16 +33,20 @@ const Chart = (() => {
         { type: "inside" },
         { type: "slider", height: 24, bottom: 24 },
       ],
-      series: seriesList.map(s => ({
-        name: s.name,
-        type: "line",
-        data: s.data,
-        showSymbol: false,
-        smooth: false,
-        lineStyle: { width: s.benchmark ? 1.5 : 2, type: s.benchmark ? "dashed" : "solid" },
-        emphasis: { focus: "series" },
-        ...(s.color ? { itemStyle: { color: s.color }, lineStyle: { width: 2, color: s.color, type: s.benchmark ? "dashed" : "solid" } } : {}),
-      })),
+      series: seriesList.map(s => {
+        const lineType = s.benchmark ? "dashed" : (s.dash && s.dash !== "benchmark" ? s.dash : "solid");
+        const width = s.benchmark ? 1.5 : 2;
+        return {
+          name: s.name,
+          type: "line",
+          data: s.data,
+          showSymbol: false,
+          smooth: false,
+          emphasis: { focus: "series" },
+          ...(s.color ? { itemStyle: { color: s.color } } : {}),
+          lineStyle: { width, type: lineType, ...(s.color ? { color: s.color } : {}) },
+        };
+      }),
     };
     chart.setOption(option, { notMerge: true });
   }

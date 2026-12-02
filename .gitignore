@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# 本機快取與個人資料
+data/cache/
+data/history.json
+data/finmind_token.txt
+
+# 編輯器 / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code 本機 session 狀態
+.claude/

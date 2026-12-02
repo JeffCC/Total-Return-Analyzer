@@ -1,128 +1,48 @@
-# 台股總報酬比較 (Total-Return-Analyzer)
+# 台股總報酬比較（即時查詢版）
 
-含息、含配股、含現增、含分割的台股總報酬比較工具。可同時比較 2~6 檔上市/上櫃個股或 ETF，並可選用 0050 與 IR0001 (加權報酬指數) 作為基準。
+查詢當下才下載「目標標的」指定區間的股價與除權息資料，無需預先批次抓取，並自動記錄查詢歷史。
 
-## 含息計算原理
+## 啟動
 
-採用標準的「後復權因子法」：
-
-```
-factor *= 除權息前收盤 / 除權息參考價   # 對所有事件
-adj_close[t] = close[t] × cumulative_factor (forward to today = 1.0)
-```
-
-由於台灣交易所公布的「除權息參考價」已假設**現金股利 + 股票股利 + 現金增資（必認）**全部反映，因此單一公式即可同時處理三類事件。股票分割另以人工事件補錄。
-
-## 目錄結構
-
-```
-.
-├── data/
-│   ├── universe.json          # 上市權值前 300 + 上櫃前 150
-│   ├── manual_events.json     # 人工補錄事件（如 0050 分割）
-│   ├── index.json             # 前端讀取：所有可用 ticker 清單
-│   ├── tickers/{code}.json    # 每檔調整後價格 + 事件
-│   ├── benchmarks/            # 0050 / IR0001
-│   └── raw/                   # 中間檔 (原始 prices, events)
-├── scripts/
-│   ├── fetch_universe.py      # 抓 TAIFEX 權值清單
-│   ├── fetch_prices.py        # TWSE STOCK_DAY + TPEX tradingStock
-│   ├── fetch_events.py        # TWSE TWT49U + FinMind (OTC)
-│   ├── fetch_benchmarks.py    # IR0001 + 0050 (FinMind)
-│   ├── build_adjusted.py      # 計算後復權，輸出 tickers/{code}.json
-│   ├── update_all.py          # 一鍵增量更新
-│   └── common.py              # 共用工具
-├── index.html / css / js      # 前端 (純 HTML + ECharts)
-├── requirements.txt
-└── README.md
-```
-
-## 使用流程
-
-### 0. 安裝依賴
+雙擊 `start.bat`，或：
 
 ```bash
-python -m pip install -r requirements.txt
+python server.py
 ```
 
-### 1. 首次完整下載 (耗時)
+會自動開啟 http://localhost:8893/ 。（必須透過 server 開啟，不能直接點 html 檔。）
 
-```bash
-python scripts/update_all.py
-```
+## 使用
 
-第一次跑會抓：
-- TAIFEX 權值清單 (上市前 300、上櫃前 150)
-- 每檔自 2020-01-01 至今的日成交價
-- 全市場除權息事件 (TWSE listed) + OTC 事件 (FinMind, per-stock)
-- IR0001 加權報酬指數
-- 重建所有 tickers JSON 與索引
+1. 輸入代碼或名稱加入標的（最多 20 檔）。可一次貼上多檔：`2330 0056,00878` 後按 Enter。
+2. 選擇區間（1M~10Y、YTD 或自訂），按「查詢」→ 只下載缺少的部分，通常 1~3 秒內完成。
+3. 每次查詢自動記錄在下方「查詢歷史」：
+   - **★ 釘選**：把常用組合（例如自己的庫存）固定在最上方；開啟網頁時會自動查詢第一組釘選組合。
+   - **命名**：例如「我的庫存」「高股息比較」。
+   - **重新查詢**：預設區間（如 1Y）會以今天為終點重算，方便追蹤；自訂區間則用原日期。
+   - 紀錄中保存當時的報酬率，可與重新查詢的結果對照。
+4. 表格的「區間除權息」滑鼠移上去可看每次配息/分割明細。
 
-預估時間：listed 300 檔 ≈ 30~60 分鐘 (每檔每月一次 API 呼叫)。
+## 檔案
 
-如要更快，可先跳過 OTC 事件：
-
-```bash
-python scripts/update_all.py --no-otc-events
-```
-
-### 2. 只更新少數標的
-
-```bash
-python scripts/update_all.py --only 2330,0056,00878
-```
-
-也可加新代碼（不在 universe 中）：會以 TWSE 抓取，若是 OTC 需改 universe.json 或手動跑 `python scripts/fetch_prices.py 5274 --market TPEX`。
-
-### 3. 增量更新
-
-之後每天跑同一個 `update_all.py` 會自動只抓上次到今天的差異。
-
-### 4. 啟動前端
-
-任何靜態 server 即可：
-
-```bash
-python -m http.server 8892
-# 開 http://localhost:8892/
-```
-
-## 前端功能
-
-- **標的選擇**：搜尋代碼/名稱，最多 6 檔
-- **基準勾選**：0050（虛線）、IR0001（虛線，已含息）
-- **區間**：1M / 3M / 6M / YTD / 1Y / MAX / 自訂
-  - **MAX**：取所有勾選標的 (含基準) 中**最晚的上市日**為起點
-- **圖表**：累積報酬曲線（起點歸零 0%），含 ECharts dataZoom
-- **表格**：含息報酬、純價格報酬 (split-adjusted)、年化報酬
-
-## 人工補錄事件
-
-`data/manual_events.json` 用於補錄 API 取不到的事件，例如：
-
-```json
-{
-  "0050": [
-    {"date": "2025-06-19", "prev_close": 4, "ref_price": 1, "type_label": "split", "note": "1拆4"}
-  ]
-}
-```
-
-格式：`prev_close / ref_price` 即為 factor。如 1拆4 → factor=4，可用 `prev_close=4, ref_price=1` 表示。
-
-`type_label="split"` 時，分割也會反映在 split-adjusted 的純價格序列上 (`c` 欄)，避免分割造成價格圖跳水。
-
-## 已知限制
-
-1. **OTC 歷史事件**：TPEX 改版後不再公開歷史除權息查詢，改採 FinMind per-stock API。免費版有 600 req/hr 限制，首次跑 150 檔約需數分鐘。
-2. **現金增資**：理論上 TWSE 除權息參考價已含現增（假設必認），但若為單獨現增除權（無除息日），可能需人工補錄至 `manual_events.json`。
-3. **資料起點**：預設 2020-01-01，如需更早可改 `scripts/common.py` 的 `START_DATE`。
+| 檔案 | 說明 |
+|---|---|
+| `server.py` | 本機伺服器 (只需 `requests` 套件) |
+| `scripts/ondemand.py` | 即時下載 + 快取 + 後復權計算；也可命令列測試：`python scripts/ondemand.py 2330 --start 2024-01-01` |
+| `index.html` / `js/main.js` / `css/style.css` | 前端 (搭配 `calc.js`、`chart.js`) |
+| `start.bat` | Windows 一鍵啟動 |
+| `data/cache/{code}.json` | 已下載資料快取，查過的區間不再重抓 |
+| `data/history.json` | 查詢歷史 |
+| `data/stock_list.json` | 股票/ETF 清單 (每 7 天更新) |
+| `data/manual_events.json` | 人工補錄事件 (如 0050 分割) |
 
 ## 資料來源
 
-- 上市股價：[TWSE STOCK_DAY](https://www.twse.com.tw/zh/page/trading/exchange/STOCK_DAY.html)
-- 上櫃股價：[TPEX tradingStock](https://www.tpex.org.tw/)
-- 上市除權息：[TWSE TWT49U](https://www.twse.com.tw/zh/exchangeReport/TWT49U)
-- 上櫃除權息：[FinMind TaiwanStockDividendResult](https://finmindtrade.com/)
-- 加權報酬指數：FinMind TaiwanStockTotalReturnIndex (data_id=TAIEX)
-- 權值清單：[TAIFEX 上市股票權值清單](https://www.taifex.com.tw/cht/9/futuresQADetail) / [上櫃](https://www.taifex.com.tw/cht/2/tPEXPropertion)
+全部來自 FinMind（每檔每類資料只要 1 次 API 呼叫）：股價 `TaiwanStockPrice`、除權息 `TaiwanStockDividendResult`（上市與上櫃都有）、分割 `TaiwanStockSplitPrice`、減資 `TaiwanStockCapitalReductionReferencePrice`、IR0001 `TaiwanStockTotalReturnIndex`。
+FinMind 股價失敗時自動改用 TWSE / TPEX 官方逐月下載（較慢）。`data/manual_events.json` 的人工事件仍會套用（若 API 已有相同分割則不重複）。
+
+**FinMind 免費額度**：未登入約每小時 300 次。單檔首次查詢約 4 次呼叫，之後只補新日期；事件每天最多檢查一次。若常查很多檔，可到 FinMind 註冊取得 token，存成 `data/finmind_token.txt`（或設環境變數 `FINMIND_TOKEN`）提高額度。
+
+## 計算方式
+
+後復權因子法：`factor *= 除權息前收盤 / 除權息參考價`，涵蓋現金股利、股票股利、現金增資（假設必認）、分割、減資。
